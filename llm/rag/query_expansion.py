@@ -1,6 +1,6 @@
 # llm/rag/query_expansion.py
 import logging
-from typing import List
+from typing import List, Optional
 from llm.domain.query import Query
 from llm.rag.base import RAGStep, PromptTemplateFactory
 from llm.llm_api.client import LLMClient
@@ -21,10 +21,15 @@ class QueryExpansionTemplate(PromptTemplateFactory):
         )
 
 class QueryExpansion(RAGStep):
-    def __init__(self, mock: bool = False, model_name: str = "LiquidAI/LFM2-1.2B") -> None:
+    def __init__(
+        self,
+        mock: bool = False,
+        model_name: str = "LiquidAI/LFM2-1.2B",
+        llm_client: Optional[LLMClient] = None,
+    ) -> None:
         super().__init__(mock)
         if not mock:
-            self.llm_client = LLMClient(model_name=model_name)
+            self.llm_client = llm_client or LLMClient(model_name=model_name)
     
     def generate(self, query: Query, expand_to_n: int) -> List[Query]:
         if self._mock:
@@ -39,7 +44,7 @@ class QueryExpansion(RAGStep):
             max_new_tokens=512,   
             temperature=0.3,      
             top_p=0.9,      
-            repetiton_penalty=1.05  
+            repetition_penalty=1.05  
         )
         
         queries_content = [

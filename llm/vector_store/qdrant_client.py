@@ -2,18 +2,39 @@
 from qdrant_client import QdrantClient
 from qdrant_client.http import models
 from typing import List, Dict, Optional
+import os
 import uuid
 import time
 from tenacity import retry, stop_after_attempt, wait_exponential
 
 class QdrantVectorStore:
-    def __init__(self, host="localhost", port=6333, batch_size=100, timeout=30):
+    def __init__(
+        self,
+        host: Optional[str] = None,
+        port: Optional[int] = None,
+        batch_size: int = 100,
+        timeout: int = 30,
+    ):
+        resolved_host = host or os.getenv("QDRANT_HOST", "localhost")
+        resolved_port = int(port or os.getenv("QDRANT_PORT", "6333"))
         self.client = QdrantClient(
-            host=host, 
-            port=port,
-            timeout=timeout
+            host=resolved_host,
+            port=resolved_port,
+            timeout=timeout,
         )
         self.batch_size = batch_size
+
+    def ensure_collection(self, collection_name: str, vector_size: int) -> None:
+        """Create Qdrant collection only if it does not already exist."""
+        if not self.client.collection_exists(collection_name):
+            self.client.create_collection(
+                collection_name=collection_name,
+                vectors_config=models.VectorParams(
+                    size=vector_size,
+                    distance=models.Distance.COSINE,
+                ),
+            )
+            print(f"✅ Created collection: {collection_name}")
     
     def create_collection(self, collection_name: str, vector_size: int):
         """Create Qdrant collection"""

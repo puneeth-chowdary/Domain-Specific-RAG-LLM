@@ -1,157 +1,1237 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Enhanced RAG Chat</title>
-
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PubMed RAG Assistant</title>
   <style>
-    body {
+    :root {
+      /* Soft, low-glare slate dark palette */
+      --bg-canvas: #13161b;
+      --bg-sidebar: #171b21;
+      --bg-surface: #1c2128;
+      --bg-surface-hover: #222831;
+      --bg-user-bubble: #232b35;
+      --bg-assistant-bubble: #1a1f26;
+      --bg-input: #171b21;
+
+      --border-subtle: rgba(226, 232, 240, 0.08);
+      --border-focus: rgba(110, 184, 165, 0.45);
+
+      --text-primary: #dfe5ec;
+      --text-secondary: #98a2b0;
+      --text-muted: #6f7885;
+
+      /* Calm sage-teal accent */
+      --accent: #6eb8a5;
+      --accent-soft: rgba(110, 184, 165, 0.13);
+      --accent-hover: #82c8b6;
+
+      --danger: #d98282;
+      --danger-soft: rgba(217, 130, 130, 0.12);
+
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-soft: 0 8px 28px rgba(0, 0, 0, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
       margin: 0;
       padding: 0;
-      background: #0e0e0e; /* Deep black */
-      font-family: "Inter", Arial, sans-serif;
-      color: #f2f2f2; /* Light white */
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      height: 100vh;
-    }
-
-    #chat {
-      width: 480px;
-      background: #111;
-      padding: 25px;
-      border-radius: 16px;
-      box-shadow: 0 0 25px rgba(255, 255, 255, 0.05);
-    }
-
-    h2 {
-      text-align: center;
-      margin-bottom: 20px;
-      color: #fff;
-      letter-spacing: 1px;
-      font-weight: 600;
-    }
-
-    #messages {
-      height: 380px;
-      overflow-y: auto;
-      padding-right: 10px;
-      border-radius: 10px;
-    }
-
-    .msg {
-      margin: 12px 0;
-      padding: 12px 15px;
-      border-radius: 12px;
-      max-width: 85%;
-      line-height: 1.4;
+      height: 100%;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
       font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
     }
 
-    .user {
-      background: #1f1f1f;
-      color: #a7c7ff;
-      align-self: flex-end;
-      text-align: right;
+    .app-shell {
+      display: flex;
+      height: 100vh;
+      width: 100%;
+      overflow: hidden;
     }
 
-    .assistant {
-      background: #222;
-      color: #b7f7b7;
-      align-self: flex-start;
+    /* Sidebar */
+    .sidebar {
+      width: 276px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 16px;
+      gap: 20px;
+      flex-shrink: 0;
+      transition: transform 0.22s ease;
     }
 
-    #input {
-      width: 75%;
-      padding: 12px;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 4px 6px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
       border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(110, 184, 165, 0.28);
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+    }
+
+    .brand-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .new-chat-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+
+    .new-chat-btn:hover {
+      background: var(--bg-surface-hover);
+      border-color: rgba(226, 232, 240, 0.16);
+    }
+
+    .new-chat-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .sidebar-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sidebar-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      padding: 0 6px;
+    }
+
+    .tip-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .tip-card code {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--accent);
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 12px;
+    }
+
+    .prompt-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sidebar-prompt {
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      color: var(--text-secondary);
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .sidebar-prompt:hover {
+      background: var(--bg-surface);
+      border-color: var(--border-subtle);
+      color: var(--text-primary);
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 10px 8px 2px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .status-dot.online {
+      background: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .status-dot.offline {
+      background: var(--danger);
+      box-shadow: 0 0 0 3px var(--danger-soft);
+    }
+
+    /* Main chat column */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: radial-gradient(circle at top center, rgba(110, 184, 165, 0.045), transparent 48%);
+    }
+
+    .topbar {
+      height: 56px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 22px;
+      background: rgba(19, 22, 27, 0.85);
+      backdrop-filter: blur(8px);
+      flex-shrink: 0;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .menu-btn {
+      display: none;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      border-radius: var(--radius-sm);
+      padding: 6px 8px;
+      cursor: pointer;
+    }
+
+    .topbar-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .model-pill {
+      font-size: 12px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(110, 184, 165, 0.22);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    /* Scrollable message area */
+    .messages-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 20px 18px;
+      scroll-behavior: smooth;
+    }
+
+    .messages-wrap::-webkit-scrollbar {
+      width: 7px;
+    }
+
+    .messages-wrap::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+    }
+
+    .messages-inner {
+      max-width: 800px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Welcome screen */
+    .empty-state {
+      margin: 6vh auto 2vh;
+      max-width: 640px;
+      text-align: center;
+    }
+
+    .empty-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12.5px;
+      font-weight: 500;
+      margin-bottom: 14px;
+    }
+
+    .empty-state h1 {
+      margin: 0 0 10px;
+      font-size: 26px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .empty-state p {
+      margin: 0 0 26px;
+      color: var(--text-secondary);
+      font-size: 14.5px;
+    }
+
+    .starter-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      text-align: left;
+    }
+
+    .starter-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+      cursor: pointer;
+      color: var(--text-primary);
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .starter-card:hover {
+      background: var(--bg-surface-hover);
+      border-color: rgba(110, 184, 165, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .starter-card-title {
+      font-size: 13.5px;
+      font-weight: 500;
+      margin-bottom: 4px;
+      color: var(--text-primary);
+    }
+
+    .starter-card-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    /* Message rows */
+    .message-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      animation: fadeSlide 0.18s ease-out;
+    }
+
+    .message-row.user {
+      justify-content: flex-end;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .avatar.assistant {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(110, 184, 165, 0.25);
+    }
+
+    .bubble {
+      border-radius: var(--radius-lg);
+      padding: 13px 16px;
+      max-width: 82%;
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    .message-row.user .bubble {
+      background: var(--bg-user-bubble);
+      border: 1px solid rgba(226, 232, 240, 0.08);
+      color: var(--text-primary);
+      border-bottom-right-radius: 5px;
+    }
+
+    .message-row.assistant .bubble {
+      background: var(--bg-assistant-bubble);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      flex: 1;
+      max-width: 100%;
+    }
+
+    .bubble-content p {
+      margin: 0 0 10px;
+    }
+
+    .bubble-content p:last-child {
+      margin-bottom: 0;
+    }
+
+    .bubble-content ul, .bubble-content ol {
+      margin: 6px 0 10px;
+      padding-left: 20px;
+    }
+
+    .bubble-content li {
+      margin: 4px 0;
+    }
+
+    .bubble-content code {
+      background: rgba(255, 255, 255, 0.07);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      color: #a8d8cb;
+    }
+
+    .bubble-content pre {
+      background: #111419;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      overflow-x: auto;
+      margin: 10px 0;
+    }
+
+    .bubble-content pre code {
+      background: transparent;
+      padding: 0;
+      color: var(--text-primary);
+    }
+
+    .bubble-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-subtle);
+      gap: 10px;
+    }
+
+    .copy-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    /* Retrieved Sources */
+    .sources-details {
+      margin-top: 10px;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      background: rgba(19, 22, 27, 0.55);
+      overflow: hidden;
+    }
+
+    .sources-summary {
+      list-style: none;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+
+    .sources-summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .sources-summary:hover {
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-primary);
+    }
+
+    .sources-list {
+      padding: 0 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .source-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 12.5px;
+    }
+
+    .source-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .source-title {
+      font-weight: 500;
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+
+    .source-title:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    .pmid-tag {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    .source-snippet {
+      color: var(--text-secondary);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    /* Typing dots */
+    .typing-dots {
+      display: inline-flex;
+      gap: 5px;
+      padding: 4px 2px;
+    }
+
+    .typing-dots span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      opacity: 0.45;
+      animation: pulseDot 1.2s infinite ease-in-out;
+    }
+
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes pulseDot {
+      0%, 80%, 100% { transform: scale(0.8); opacity: 0.35; }
+      40% { transform: scale(1.05); opacity: 0.95; }
+    }
+
+    /* Error banner */
+    .error-banner {
+      max-width: 800px;
+      margin: 0 auto 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: var(--danger-soft);
+      border: 1px solid rgba(217, 130, 130, 0.28);
+      color: #f1b8b8;
+      font-size: 13px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .error-banner.visible {
+      display: flex;
+    }
+
+    /* Composer */
+    .composer-wrap {
+      padding: 12px 20px 20px;
+      flex-shrink: 0;
+    }
+
+    .composer {
+      max-width: 800px;
+      margin: 0 auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 10px 12px 10px 16px;
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      box-shadow: var(--shadow-soft);
+      transition: border-color 0.16s ease;
+    }
+
+    .composer:focus-within {
+      border-color: var(--border-focus);
+    }
+
+    textarea#promptInput {
+      flex: 1;
+      background: transparent;
       border: none;
       outline: none;
-      background: #1c1c1c;
-      color: #fff;
+      resize: none;
+      color: var(--text-primary);
+      font-family: inherit;
       font-size: 15px;
-      margin-top: 10px;
+      line-height: 1.5;
+      max-height: 160px;
+      padding: 4px 0;
     }
 
-    #input:focus {
-      box-shadow: 0 0 0 2px #444;
+    textarea#promptInput::placeholder {
+      color: var(--text-muted);
     }
 
-    button {
-      width: 20%;
-      padding: 12px;
+    .send-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
       border: none;
-      border-radius: 10px;
-      background: #333;
-      color: #fff;
-      font-size: 15px;
+      background: var(--accent);
+      color: #10201c;
+      display: grid;
+      place-items: center;
       cursor: pointer;
-      transition: 0.2s ease;
-      margin-left: 8px;
+      flex-shrink: 0;
+      transition: background 0.15s ease, transform 0.12s ease, opacity 0.15s ease;
     }
 
-    button:hover {
-      background: #444;
+    .send-btn:hover:not(:disabled) {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
     }
 
-    button:active {
-      background: #555;
+    .send-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
     }
 
-    /* Smooth scrolling */
-    #messages::-webkit-scrollbar {
-      width: 6px;
+    .composer-hint {
+      max-width: 800px;
+      margin: 7px auto 0;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--text-muted);
     }
-    #messages::-webkit-scrollbar-thumb {
-      background: #333;
-      border-radius: 10px;
+
+    /* Responsive drawer for mobile */
+    @media (max-width: 860px) {
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 30;
+        transform: translateX(-100%);
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .menu-btn {
+        display: inline-flex;
+      }
+
+      .starter-grid {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
 <body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 3h6v4l4 9a3 3 0 0 1-2.7 4.3H7.7A3 3 0 0 1 5 16l4-9V3z"/>
+            <path d="M7 14h10"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">PubMed RAG</div>
+          <div class="brand-subtitle">Research Assistant</div>
+        </div>
+      </div>
 
-<div id="chat">
-  <h2>RAG Chat</h2>
+      <button class="new-chat-btn" id="clearSessionBtn" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>
+        </svg>
+        Clear Session Memory
+      </button>
 
-  <div id="messages"></div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">Search Tips</div>
+        <div class="tip-card">
+          Include a PubMed ID like <code>PMID 12345678</code> in your question to filter Qdrant retrieval to that specific paper.
+        </div>
+      </div>
 
-  <div style="display: flex; align-items: center;">
-    <input type="text" id="input" placeholder="Type message...">
-    <button onclick="send()">Send</button>
+      <div class="sidebar-section">
+        <div class="sidebar-label">Quick Questions</div>
+        <div class="prompt-list">
+          <button class="sidebar-prompt" type="button" data-prompt="What are the primary mechanisms driving skeletal muscle hypertrophy?">
+            Mechanisms of muscle hypertrophy
+          </button>
+          <button class="sidebar-prompt" type="button" data-prompt="How does weekly training volume affect muscle growth?">
+            Training volume &amp; hypertrophy
+          </button>
+          <button class="sidebar-prompt" type="button" data-prompt="Compare mechanical tension and metabolic stress in resistance training.">
+            Mechanical tension vs. metabolic stress
+          </button>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="status-row">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">Checking server...</span>
+        </div>
+        <div id="sessionLabel">Session: new</div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-btn" id="menuBtn" type="button" aria-label="Toggle sidebar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 6h18M3 12h18M3 18h18"/>
+            </svg>
+          </button>
+          <span class="topbar-title">Evidence-grounded PubMed Q&amp;A</span>
+        </div>
+        <span class="model-pill" id="modelPill">Loading model info…</span>
+      </header>
+
+      <section class="messages-wrap" id="messagesWrap">
+        <div class="messages-inner" id="messagesContainer">
+          <div class="empty-state" id="emptyState">
+            <div class="empty-badge">Qdrant + BM25 Reranking + Session Memory</div>
+            <h1>Ask your PubMed knowledge base</h1>
+            <p>
+              Questions are expanded, filtered by PMID if provided, reranked with BM25, and grounded in your indexed articles.
+            </p>
+            <div class="starter-grid">
+              <button class="starter-card" type="button" data-prompt="What role does mTOR signaling play in resistance-training-induced hypertrophy?">
+                <div class="starter-card-title">mTOR &amp; Protein Synthesis</div>
+                <div class="starter-card-sub">Molecular pathways behind resistance training adaptation</div>
+              </button>
+              <button class="starter-card" type="button" data-prompt="How do rest intervals between sets influence muscle hypertrophy?">
+                <div class="starter-card-title">Rest Intervals &amp; Growth</div>
+                <div class="starter-card-sub">Short vs. longer rest periods in hypertrophy studies</div>
+              </button>
+              <button class="starter-card" type="button" data-prompt="Does training to muscular failure produce greater hypertrophy than stopping shy of failure?">
+                <div class="starter-card-title">Training to Failure</div>
+                <div class="starter-card-sub">Proximity to failure vs. total volume load</div>
+              </button>
+              <button class="starter-card" type="button" data-prompt="Summarize findings from PMID 35389932 regarding muscle hypertrophy.">
+                <div class="starter-card-title">Targeted PMID Lookup</div>
+                <div class="starter-card-sub">Filter vector retrieval directly to a specific PubMed ID</div>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="error-banner" id="errorBanner">
+        <span id="errorText"></span>
+        <button class="copy-btn" type="button" onclick="hideError()">Dismiss</button>
+      </div>
+
+      <footer class="composer-wrap">
+        <div class="composer">
+          <textarea
+            id="promptInput"
+            rows="1"
+            placeholder="Ask a question about PubMed articles (Enter to send, Shift+Enter for new line)..."
+          ></textarea>
+          <button class="send-btn" id="sendBtn" type="button" aria-label="Send message">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M22 2L11 13"/>
+              <path d="M22 2L15 22L11 13L2 9L22 2Z"/>
+            </svg>
+          </button>
+        </div>
+        <div class="composer-hint">
+          Conversation history is stored per session in Qdrant and cleared when you click “Clear Session Memory”.
+        </div>
+      </footer>
+    </main>
   </div>
-</div>
 
-<script>
-function addMessage(role, text) {
-  const messages = document.getElementById("messages");
-  const div = document.createElement("div");
-  div.className = "msg " + role;
-  div.textContent = text;
-  messages.appendChild(div);
+  <script>
+    const messagesWrap = document.getElementById("messagesWrap");
+    const messagesContainer = document.getElementById("messagesContainer");
+    const emptyState = document.getElementById("emptyState");
+    const promptInput = document.getElementById("promptInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const clearSessionBtn = document.getElementById("clearSessionBtn");
+    const errorBanner = document.getElementById("errorBanner");
+    const errorText = document.getElementById("errorText");
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+    const modelPill = document.getElementById("modelPill");
+    const sessionLabel = document.getElementById("sessionLabel");
+    const sidebar = document.getElementById("sidebar");
+    const menuBtn = document.getElementById("menuBtn");
 
-  // Auto-scroll
-  messages.scrollTop = messages.scrollHeight;
-}
+    let isBusy = false;
 
-async function send() {
-  const input = document.getElementById("input");
-  const text = input.value.trim();
-  if (!text) return;
-  input.value = "";
+    menuBtn.addEventListener("click", () => {
+      sidebar.classList.toggle("open");
+    });
 
-  addMessage("user", text);
+    function showError(message) {
+      errorText.textContent = message;
+      errorBanner.classList.add("visible");
+    }
 
-  const res = await fetch("/chat", {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({message: text})
-  });
+    function hideError() {
+      errorBanner.classList.remove("visible");
+    }
 
-  const data = await res.json();
-  addMessage("assistant", data.response);
-}
-</script>
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
 
+    function formatMarkdownLite(rawText) {
+      let safe = escapeHtml(rawText || "");
+
+      // Code blocks ```...```
+      safe = safe.replace(/```([\s\S]*?)```/g, (_, code) => {
+        return `<pre><code>${code.trim()}</code></pre>`;
+      });
+
+      // Inline code `...`
+      safe = safe.replace(/`([^`]+)`/g, "<code>$1</code>");
+
+      // Bold **...**
+      safe = safe.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+
+      // Highlight PMIDs with clickable links
+      safe = safe.replace(/\bPMID[:\s]+(\d{7,8})\b/gi, (_, pmid) => {
+        return `<a class="pmid-tag" href="https://pubmed.ncbi.nlm.nih.gov/${pmid}/" target="_blank" rel="noopener noreferrer">PMID ${pmid}</a>`;
+      });
+
+      // Paragraphs & simple bullet lists
+      const blocks = safe.split(/\n{2,}/);
+      return blocks
+        .map((block) => {
+          const lines = block.split("\n");
+          const isBullets = lines.every((l) => /^\s*[-*]\s+/.test(l));
+          if (isBullets) {
+            const items = lines
+              .map((l) => `<li>${l.replace(/^\s*[-*]\s+/, "")}</li>`)
+              .join("");
+            return `<ul>${items}</ul>`;
+          }
+          return `<p>${lines.join("<br>")}</p>`;
+        })
+        .join("");
+    }
+
+    function scrollToBottom() {
+      messagesWrap.scrollTop = messagesWrap.scrollHeight;
+    }
+
+    function hideEmptyState() {
+      if (emptyState && emptyState.parentNode) {
+        emptyState.style.display = "none";
+      }
+    }
+
+    function showEmptyState() {
+      if (emptyState) {
+        emptyState.style.display = "";
+      }
+    }
+
+    function appendUserMessage(text) {
+      hideEmptyState();
+      const row = document.createElement("div");
+      row.className = "message-row user";
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.innerHTML = `<div class="bubble-content"><p>${escapeHtml(text).replace(/\n/g, "<br>")}</p></div>`;
+
+      row.appendChild(bubble);
+      messagesContainer.appendChild(row);
+      scrollToBottom();
+    }
+
+    function appendTypingIndicator() {
+      hideEmptyState();
+      const row = document.createElement("div");
+      row.className = "message-row assistant";
+      row.id = "typingRow";
+
+      row.innerHTML = `
+        <div class="avatar assistant">AI</div>
+        <div class="bubble">
+          <div class="typing-dots" aria-label="Generating answer">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+      `;
+      messagesContainer.appendChild(row);
+      scrollToBottom();
+      return row;
+    }
+
+    function buildSourcesSection(sources) {
+      if (!Array.isArray(sources) || sources.length === 0) return "";
+
+      const cards = sources
+        .map((src) => {
+          const title = escapeHtml(src.title || "Untitled Article");
+          const url = src.url ? escapeHtml(src.url) : "";
+          const pmid = src.pmid ? escapeHtml(src.pmid) : "";
+          const snippet = escapeHtml(src.snippet || "");
+          const titleHtml = url
+            ? `<a class="source-title" href="${url}" target="_blank" rel="noopener noreferrer">${title}</a>`
+            : `<span class="source-title">${title}</span>`;
+          const pmidHtml = pmid
+            ? `<a class="pmid-tag" href="https://pubmed.ncbi.nlm.nih.gov/${pmid}/" target="_blank" rel="noopener noreferrer">PMID ${pmid}</a>`
+            : "";
+
+          return `
+            <div class="source-card">
+              <div class="source-head">
+                ${titleHtml}
+                ${pmidHtml}
+              </div>
+              <div class="source-snippet">${snippet}</div>
+            </div>
+          `;
+        })
+        .join("");
+
+      return `
+        <details class="sources-details">
+          <summary class="sources-summary">
+            <span>Retrieved PubMed Sources (${sources.length})</span>
+            <span>View</span>
+          </summary>
+          <div class="sources-list">${cards}</div>
+        </details>
+      `;
+    }
+
+    function createAssistantBubble() {
+      hideEmptyState();
+      const row = document.createElement("div");
+      row.className = "message-row assistant";
+
+      const avatar = document.createElement("div");
+      avatar.className = "avatar assistant";
+      avatar.textContent = "AI";
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+
+      const contentDiv = document.createElement("div");
+      contentDiv.className = "bubble-content";
+      bubble.appendChild(contentDiv);
+
+      row.appendChild(avatar);
+      row.appendChild(bubble);
+      messagesContainer.appendChild(row);
+      scrollToBottom();
+
+      return { row, bubble, contentDiv };
+    }
+
+    function finalizeAssistantBubble(bubble, fullText, sources = []) {
+      const sourcesHtml = buildSourcesSection(sources);
+      if (sourcesHtml) {
+        bubble.insertAdjacentHTML("beforeend", sourcesHtml);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "bubble-actions";
+      const copyBtn = document.createElement("button");
+      copyBtn.className = "copy-btn";
+      copyBtn.type = "button";
+      copyBtn.textContent = "Copy answer";
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(fullText);
+          copyBtn.textContent = "Copied";
+          setTimeout(() => (copyBtn.textContent = "Copy answer"), 1500);
+        } catch {
+          copyBtn.textContent = "Copy failed";
+        }
+      });
+      actions.appendChild(copyBtn);
+      bubble.appendChild(actions);
+      scrollToBottom();
+    }
+
+    function setBusy(busy) {
+      isBusy = busy;
+      sendBtn.disabled = busy;
+      clearSessionBtn.disabled = busy;
+      promptInput.disabled = busy;
+    }
+
+    async function sendMessage(overrideText = null) {
+      if (isBusy) return;
+      const text = (overrideText !== null ? overrideText : promptInput.value).trim();
+      if (!text) return;
+
+      hideError();
+      sidebar.classList.remove("open");
+
+      if (overrideText === null) {
+        promptInput.value = "";
+        autoResizeInput();
+      }
+
+      appendUserMessage(text);
+      const typingRow = appendTypingIndicator();
+      setBusy(true);
+
+      let assistantBubble = null;
+      let assistantContent = null;
+      let accumulatedText = "";
+      let retrievedSources = [];
+
+      try {
+        const res = await fetch("/chat/stream", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text }),
+        });
+
+        if (!res.ok || !res.body) {
+          const errData = await res.json().catch(() => ({}));
+          typingRow.remove();
+          showError(errData.error || "Request failed. Check that Qdrant and the model are running.");
+          return;
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let buffer = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const frames = buffer.split("\n\n");
+          buffer = frames.pop() || "";
+
+          for (const frame of frames) {
+            const dataLine = frame
+              .split("\n")
+              .find((line) => line.startsWith("data: "));
+            if (!dataLine) continue;
+
+            const event = JSON.parse(dataLine.slice(6));
+
+            if (event.type === "meta" && event.session_id) {
+              sessionLabel.textContent = `Session: ${event.session_id.slice(0, 8)}`;
+            } else if (event.type === "sources") {
+              retrievedSources = event.sources || [];
+            } else if (event.type === "token") {
+              if (!assistantBubble) {
+                typingRow.remove();
+                const created = createAssistantBubble();
+                assistantBubble = created.bubble;
+                assistantContent = created.contentDiv;
+              }
+              accumulatedText += event.token;
+              assistantContent.innerHTML = formatMarkdownLite(accumulatedText);
+              scrollToBottom();
+            } else if (event.type === "error") {
+              typingRow.remove();
+              showError(event.error || "Streaming failed.");
+            } else if (event.type === "done") {
+              typingRow.remove();
+              if (!assistantBubble) {
+                const created = createAssistantBubble();
+                assistantBubble = created.bubble;
+                assistantContent = created.contentDiv;
+                assistantContent.innerHTML = formatMarkdownLite(accumulatedText || "(Empty response)");
+              }
+              finalizeAssistantBubble(assistantBubble, accumulatedText, retrievedSources);
+            }
+          }
+        }
+      } catch (err) {
+        showError("Could not reach the Flask backend. Make sure app.py is running.");
+      } finally {
+        if (typingRow && typingRow.parentNode) {
+          typingRow.remove();
+        }
+        setBusy(false);
+        promptInput.focus();
+      }
+    }
+
+    async function clearSession() {
+      if (isBusy) return;
+      hideError();
+      setBusy(true);
+
+      try {
+        const res = await fetch("/end", { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) {
+          showError(data.error || "Failed to clear session.");
+          return;
+        }
+
+        // Remove all rendered message rows while preserving emptyState node
+        Array.from(messagesContainer.children).forEach((child) => {
+          if (child !== emptyState) child.remove();
+        });
+        showEmptyState();
+        sessionLabel.textContent = "Session: new";
+        sidebar.classList.remove("open");
+      } catch {
+        showError("Failed to connect to /end endpoint.");
+      } finally {
+        setBusy(false);
+        promptInput.focus();
+      }
+    }
+
+    function autoResizeInput() {
+      promptInput.style.height = "auto";
+      promptInput.style.height = Math.min(promptInput.scrollHeight, 160) + "px";
+    }
+
+    promptInput.addEventListener("input", autoResizeInput);
+    promptInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    sendBtn.addEventListener("click", () => sendMessage());
+    clearSessionBtn.addEventListener("click", clearSession);
+
+    document.querySelectorAll("[data-prompt]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        sendMessage(btn.getAttribute("data-prompt"));
+      });
+    });
+
+    async function checkHealth() {
+      try {
+        const res = await fetch("/health");
+        if (!res.ok) throw new Error("unhealthy");
+        const data = await res.json();
+        statusDot.classList.remove("online", "offline");
+        if (data.qdrant_connected === false) {
+          statusDot.classList.add("offline");
+          statusText.textContent = "Qdrant offline";
+        } else {
+          statusDot.classList.add("online");
+          statusText.textContent = data.model_loaded ? "Backend & Qdrant ready" : "Warming up model…";
+        }
+        const deviceSuffix = data.device && data.device !== "loading" ? ` · ${data.device}` : "";
+        modelPill.textContent = data.mock ? `${data.model} (mock)` : `${data.model}${deviceSuffix}`;
+      } catch {
+        statusDot.classList.remove("online", "offline");
+        statusDot.classList.add("offline");
+        statusText.textContent = "Backend offline";
+        modelPill.textContent = "Disconnected";
+      }
+    }
+
+    checkHealth();
+  </script>
 </body>
 </html>
