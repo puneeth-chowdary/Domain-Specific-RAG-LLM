@@ -1,7 +1,7 @@
 pipeline {
     agent any
 
-    environment {
+   // environment {
         // // ---------------------------------------------------------
         // // Configuration Variables - Update these with your details
         // // ---------------------------------------------------------
@@ -21,7 +21,7 @@ pipeline {
         // // Dynamic variables
         // IMAGE_TAG          = "v${env.BUILD_ID}"
         // ECR_REGISTRY       = "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
-    }
+  //  }
 
     stages {
         stage('Checkout Code') {
