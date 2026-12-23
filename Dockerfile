@@ -14,17 +14,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Poetry in system Python so Poetry's own dependencies stay out of /opt/venv
-RUN /usr/local/bin/pip install --no-cache-dir "poetry>=2.1,<2.2" \
-    && python -m venv /opt/venv
+RUN python -m venv /opt/venv
 
 ENV VIRTUAL_ENV=/opt/venv \
     PATH="/opt/venv/bin:$PATH"
 
-COPY pyproject.toml poetry.lock* ./
-RUN poetry config virtualenvs.create false \
-    && poetry install --only main --no-interaction --no-root \
-    && pip install --no-cache-dir gunicorn flask rank-bm25
+COPY requirements.txt .
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir -r requirements.txt
+
+# Fail the build immediately if any critical runtime dependency cannot be imported
+RUN python -c "import flask, gunicorn, sentence_transformers, transformers, torch, accelerate, qdrant_client, rank_bm25, pymongo, dotenv, pydantic, tenacity; print('Runtime dependencies verified')"
 
 
 # --- Stage 2: Minimal non-root production runtime ---

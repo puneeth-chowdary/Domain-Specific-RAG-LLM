@@ -9,8 +9,8 @@ pipeline {
         AWS_ACCOUNT_ID     = '774683226356'        // e.g., '123456789012'
         AWS_REGION         = 'ap-southeast-2'                    // e.g., 'eu-north-1'
         ECR_REPO_NAME      = 'ragrepo'                // Must exist in your AWS ECR
-        // ECS_CLUSTER        = '<YOUR_ECS_CLUSTER_NAME>'      // e.g., 'project-r-cluster'
-        // ECS_SERVICE        = '<YOUR_ECS_SERVICE_NAME>'      // e.g., 'project-r-service'
+        ECS_CLUSTER        = 'RAG'      // e.g., 'project-r-cluster'
+        ECS_SERVICE        = 'RAG-task-service-ghgwqr76'      // e.g., 'project-r-service'
         AWS_CREDENTIALS_ID = 'aws-rag'                // Jenkins AWS Credentials ID
 
         // Dynamic variables
@@ -65,26 +65,26 @@ pipeline {
             }
         }
 
-    //     stage('Deploy to ECS Fargate') {
-    //         steps {
-    //             withCredentials([[
-    //                 $class: 'AmazonWebServicesCredentialsBinding',
-    //                 credentialsId: "${AWS_CREDENTIALS_ID}"
-    //             ]]) {
-    //                 script {
-    //                     echo "Deploying to AWS ECS Fargate..."
-    //                     sh """
-    //                         aws ecs update-service \
-    //                             --cluster ${ECS_CLUSTER} \
-    //                             --service ${ECS_SERVICE} \
-    //                             --force-new-deployment \
-    //                             --region ${AWS_REGION}
-    //                     """
-    //                 }
-    //             }
-    //         }
-    //     }
-    // }
+        stage('Deploy to ECS Fargate') {
+            steps {
+                withCredentials([[
+                    $class: 'AmazonWebServicesCredentialsBinding',
+                    credentialsId: "${AWS_CREDENTIALS_ID}"
+                ]]) {
+                    script {
+                        echo "Deploying to AWS ECS Fargate..."
+                        sh """
+                            aws ecs update-service \
+                                --cluster ${ECS_CLUSTER} \
+                                --service ${ECS_SERVICE} \
+                                --force-new-deployment \
+                                --region ${AWS_REGION}
+                        """
+                    }
+                }
+            }
+        }
+    }
 
     // post {
     //     always {
@@ -95,5 +95,5 @@ pipeline {
     //                 ${ECR_REGISTRY}/${ECR_REPO_NAME}:latest || true
     //         """
     //     }
-    }
+    // }
 }
