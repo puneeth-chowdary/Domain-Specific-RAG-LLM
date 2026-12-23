@@ -7,7 +7,7 @@ pipeline {
         // ---------------------------------------------------------
         DOCKER_IMAGE       = 'project-r'
         AWS_ACCOUNT_ID     = '774683226356'        // e.g., '123456789012'
-        AWS_REGION         = 'ap-souteast-2'                    // e.g., 'eu-north-1'
+        AWS_REGION         = 'ap-southeast-2'                    // e.g., 'eu-north-1'
         ECR_REPO_NAME      = 'ragrepo'                // Must exist in your AWS ECR
         // ECS_CLUSTER        = '<YOUR_ECS_CLUSTER_NAME>'      // e.g., 'project-r-cluster'
         // ECS_SERVICE        = '<YOUR_ECS_SERVICE_NAME>'      // e.g., 'project-r-service'
