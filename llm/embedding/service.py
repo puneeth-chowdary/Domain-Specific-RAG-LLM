@@ -1,10 +1,15 @@
 # llm/embedding/service.py
+import os
 from sentence_transformers import SentenceTransformer
-from typing import List, Dict
+from typing import List, Dict, Optional
 
 class EmbeddingService:
-    def __init__(self, model_name="all-MiniLM-L6-v2"):
-        self.model = SentenceTransformer(model_name)
+    def __init__(self, model_name: str = "all-MiniLM-L6-v2", device: Optional[str] = None):
+        resolved_device = device or os.getenv("RAG_EMBEDDING_DEVICE") or os.getenv("RAG_DEVICE")
+        if resolved_device:
+            self.model = SentenceTransformer(model_name, device=resolved_device)
+        else:
+            self.model = SentenceTransformer(model_name)
         self.embedding_size = self.model.get_sentence_embedding_dimension()
     
     def embed_text(self, text: str) -> List[float]:

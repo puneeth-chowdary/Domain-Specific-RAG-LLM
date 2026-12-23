@@ -13,4 +13,8 @@ test_*.py
 docker-compose.yml
 Dockerfile
 Dockerfile.jenkins
-README.md
+Jenkinsfile
+pyproject.toml
+poetry.lock
+src/
+*.md

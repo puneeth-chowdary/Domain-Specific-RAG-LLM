@@ -32,8 +32,8 @@ class QueryExpansion(RAGStep):
             self.llm_client = llm_client or LLMClient(model_name=model_name)
     
     def generate(self, query: Query, expand_to_n: int) -> List[Query]:
-        if self._mock:
-            return [query for _ in range(expand_to_n)]
+        if self._mock or expand_to_n <= 1:
+            return [query for _ in range(max(1, expand_to_n))]
         
         template = QueryExpansionTemplate().create_template(expand_to_n)
         prompt = template.format(question=query.content)

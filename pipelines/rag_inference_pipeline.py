@@ -1,3 +1,4 @@
+import os
 from typing import Iterator, List, Optional, Tuple
 from llm.rag.retriever import ContextRetriever
 from llm.llm_api.client import LLMClient
@@ -10,8 +11,20 @@ class RAGInferencePipeline:
         model_name: str = "LiquidAI/LFM2-1.2B",
         embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2",
         trust_remote_code: bool = False,
+        expand_to_n_queries: Optional[int] = None,
+        max_new_tokens: Optional[int] = None,
     ):
         self.mock = mock
+        self.expand_to_n_queries = (
+            expand_to_n_queries
+            if expand_to_n_queries is not None
+            else int(os.getenv("RAG_EXPAND_QUERIES", "3"))
+        )
+        self.max_new_tokens = (
+            max_new_tokens
+            if max_new_tokens is not None
+            else int(os.getenv("RAG_MAX_NEW_TOKENS", "512"))
+        )
         self.llm_client: Optional[LLMClient] = (
             None
             if mock
@@ -30,7 +43,10 @@ class RAGInferencePipeline:
         query_embedding: Optional[List[float]] = None,
     ) -> Tuple[str, List[dict]]:
         context_chunks = self.retriever.search(
-            query, k=3, query_embedding=query_embedding
+            query,
+            k=3,
+            expand_to_n_queries=self.expand_to_n_queries,
+            query_embedding=query_embedding,
         )
         prompt = self._build_prompt(
             query, context_chunks, conversation_context=conversation_context
@@ -59,7 +75,7 @@ class RAGInferencePipeline:
 
         response = self.llm_client.generate_completion(
             prompt,
-            max_new_tokens=1024,
+            max_new_tokens=self.max_new_tokens,
             temperature=0.3,
         )
         return response, context_chunks
@@ -90,7 +106,7 @@ class RAGInferencePipeline:
 
         token_stream = self.llm_client.stream_completion(
             prompt,
-            max_new_tokens=1024,
+            max_new_tokens=self.max_new_tokens,
             temperature=0.3,
         )
         return token_stream, context_chunks

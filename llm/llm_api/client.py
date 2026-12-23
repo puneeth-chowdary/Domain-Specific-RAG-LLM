@@ -23,7 +23,11 @@ class LLMClient:
         trust_remote_code: bool = False,
     ):
         self.model_name = model_name
-        self.device = device or self._detect_best_device()
+        self.device = (
+            device
+            or os.getenv("RAG_DEVICE")
+            or self._detect_best_device()
+        ).lower()
         self.trust_remote_code = trust_remote_code
         self.model = None
         self.tokenizer = None
